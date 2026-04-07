@@ -25,6 +25,9 @@ const AvisFormPage = () => {
   const [references, setReferences] = useState([]);
   const [calendarSteps, setCalendarSteps] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [selectedEventConfig, setSelectedEventConfig] = useState(null);
+  const [formSchema, setFormSchema] = useState([]);
+  const [avisList, setAvisList] = useState([]);
 
   // Initial load
   useEffect(() => {
@@ -34,12 +37,14 @@ const AvisFormPage = () => {
 
   const fetchBaseData = async () => {
     try {
-      const [evResp, valResp] = await Promise.all([
+      const [evResp, valResp, avResp] = await Promise.all([
         api.get('/evenements'),
-        api.get('/config/valeurs')
+        api.get('/config/valeurs'),
+        api.get('/avis')
       ]);
       setEvenements(evResp.data);
       setValeurs(valResp.data);
+      setAvisList(avResp.data);
     } catch (err) {
       message.error("Erreur de chargement des données de base");
     }
@@ -63,6 +68,13 @@ const AvisFormPage = () => {
       if (avis.calendrier?.etapes) {
         setCalendarSteps(avis.calendrier.etapes);
       }
+      
+      const evt = evenements.find(e => e.id === avis.evenement_id);
+      if (evt?.config) {
+        setSelectedEventConfig(evt.config);
+        if (evt.config.form_schema) setFormSchema(typeof evt.config.form_schema === 'string' ? JSON.parse(evt.config.form_schema) : evt.config.form_schema);
+      }
+      
       fetchEventConfigs(avis.evenement_id);
     } catch (err) {
       message.error("Erreur de chargement de l'avis");
@@ -89,8 +101,45 @@ const AvisFormPage = () => {
   const handleEventChange = (val) => {
     setSelectedEventId(val);
     fetchEventConfigs(val);
-    form.setFieldsValue({ references: [], articles: [], calendrier_type_id: null });
+    const evt = evenements.find(e => e.id === val);
+    let schema = [];
+    let config = null;
+
+    if (evt && evt.config) {
+      config = evt.config;
+      setSelectedEventConfig(config);
+      if (config.form_schema) {
+        schema = typeof config.form_schema === 'string' ? JSON.parse(config.form_schema) : config.form_schema;
+      }
+    }
+    setFormSchema(schema);
+
+    form.setFieldsValue({ 
+      references: [], 
+      articles: [], 
+      calendrier_type_id: null,
+      article_loi: config?.article_loi || '',
+      article_reglement_general: config?.article_reglement_general || '',
+      circulaire_cdvm: config?.circulaire_cdvm || '',
+      instance: config?.instance || ''
+    });
     setCalendarSteps([]);
+  };
+
+  const renderDynamicField = (field) => {
+    switch(field.type) {
+      case 'date':
+        return <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />;
+      case 'number':
+        return <Input type="number" />;
+      case 'select':
+        return <Select><Option value="val1">Option 1 (To map)</Option></Select>;
+      case 'textarea':
+        return <Input.TextArea rows={3} />;
+      case 'text':
+      default:
+        return <Input />;
+    }
   };
 
   const generateCalendar = async () => {
@@ -124,6 +173,7 @@ const AvisFormPage = () => {
           references: values.references,
           articles: values.articles
         },
+        abroge_avis_id: values.abroge_avis_id,
         calendrier: {
           calendrier_type_id: values.calendrier_type_id,
           date_reference_j: values.date_reference_j?.format('YYYY-MM-DD'),
@@ -140,6 +190,7 @@ const AvisFormPage = () => {
       }
       navigate('/avis');
     } catch (err) {
+      console.error(err);
       message.error("Erreur lors de l'enregistrement");
     } finally {
       setLoading(false);
@@ -214,6 +265,13 @@ const AvisFormPage = () => {
                   <Option value="diffuse" disabled>Diffusé (Auto)</Option>
                 </Select>
               </Form.Item>
+              <Form.Item name="abroge_avis_id" label="Avis Abrogé (Optionnel)">
+                <Select placeholder="Sélectionner l'Avis à abroger" allowClear showSearch optionFilterProp="children">
+                  {avisList.filter(a => a.id !== parseInt(id)).map(a => (
+                    <Option key={a.id} value={a.id}>{a.numero} - {a.evenement?.nom}</Option>
+                  ))}
+                </Select>
+              </Form.Item>
             </Card>
 
             <Card title={<span><FileTextOutlined /> Contenu de l'Avis</span>} style={{ marginBottom: 24 }}>
@@ -245,6 +303,53 @@ const AvisFormPage = () => {
                 </Checkbox.Group>
               </Form.Item>
             </Card>
+
+            {formSchema.length > 0 && (
+              <Card title={<span><AppstoreOutlined /> Détails Spécifiques à l'Événement</span>} style={{ marginBottom: 24 }}>
+                <Row gutter={16}>
+                  {formSchema.map(f => (
+                    <Col span={12} key={f.key}>
+                      <Form.Item 
+                        name={['contenu_json', f.key]} 
+                        label={f.label_fr || f.key} 
+                        rules={[{ required: f.required }]}
+                      >
+                        {renderDynamicField(f)}
+                      </Form.Item>
+                    </Col>
+                  ))}
+                </Row>
+              </Card>
+            )}
+
+            {selectedEventConfig && (
+              <Card title="Cadre Légal & Réglementaire Auto-peuplé" style={{ marginBottom: 24 }}>
+                 <Row gutter={16}>
+                   <Col span={12}>
+                     <Form.Item name="article_loi" label="Loi">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                   <Col span={12}>
+                     <Form.Item name="article_reglement_general" label="Règlement Général">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                 </Row>
+                 <Row gutter={16}>
+                   <Col span={12}>
+                     <Form.Item name="circulaire_cdvm" label="Circulaire CDVM">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                   <Col span={12}>
+                     <Form.Item name="instance" label="Instance">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                 </Row>
+              </Card>
+            )}
           </Col>
 
           {/* Right Column: Calendar */}

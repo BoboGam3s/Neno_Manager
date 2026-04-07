@@ -16,6 +16,7 @@ import AnnonceFormPage from './pages/annonces/AnnonceFormPage';
 import DestinatairesPage from './pages/diffusion/DestinatairesPage';
 import ListesDiffusionPage from './pages/diffusion/ListesDiffusionPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
+import EventDashboardPage from './pages/dashboard/EventDashboardPage';
 
 const ProtectedRoute = ({ children }) => {
   const { user } = useAuth();
@@ -38,6 +39,7 @@ function App() {
               </ProtectedRoute>
             }>
               <Route index element={<DashboardPage />} />
+              <Route path="evenements/:id" element={<EventDashboardPage />} />
               <Route path="parametrage/evenements" element={<EvenementsPage />} />
               <Route path="parametrage/valeurs" element={<ValeursPage />} />
               <Route path="parametrage/feries" element={<JoursFeriesPage />} />

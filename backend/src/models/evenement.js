@@ -1,9 +1,13 @@
 module.exports = (sequelize, DataTypes) => {
   const EvenementCorporate = sequelize.define('EvenementCorporate', {
     nom: { type: DataTypes.STRING, allowNull: false },
-    code: { type: DataTypes.STRING, allowNull: false, unique: true },
+    numero: { type: DataTypes.STRING, allowNull: false, unique: true },
     description: { type: DataTypes.TEXT },
-    flags: { type: DataTypes.JSON }
+    has_ost: { type: DataTypes.BOOLEAN },
+    has_avis: { type: DataTypes.BOOLEAN },
+    has_annonce: { type: DataTypes.BOOLEAN },
+    code_iso_avis: { type: DataTypes.STRING },
+    code_iso_annonce: { type: DataTypes.STRING }
   });
 
   EvenementCorporate.associate = (models) => {

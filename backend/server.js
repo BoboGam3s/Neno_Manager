@@ -28,13 +28,19 @@ app.use('/api/dashboard', require('./src/routes/dashboardRoutes'));
 console.log('Route /api/dashboard registered');
 
 // Catch-all 404
-app.use((req, res) => {
+app.use((req, res, next) => {
   console.log(`404 at ${req.method} ${req.url}`);
   res.status(404).json({ message: `Route ${req.method} ${req.url} not found` });
 });
 
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error('GLOBAL ERROR:', err);
+  res.status(500).json({ message: err.message || 'Internal Server Error' });
+});
+
 const alertEngine = require('./src/services/alertEngine');
-alertEngine.start();
+// alertEngine.start();
 
 const PORT = process.env.PORT || 3000;
 

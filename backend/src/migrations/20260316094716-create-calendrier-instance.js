@@ -9,13 +9,16 @@ module.exports = {
         primaryKey: true,
         type: Sequelize.INTEGER
       },
-      calendrier_type_id: {
-        type: Sequelize.INTEGER
-      },
       avis_id: {
         type: Sequelize.INTEGER
       },
-      date_reference_j: {
+      annonce_id: {
+        type: Sequelize.INTEGER
+      },
+      steps_data: {
+        type: Sequelize.TEXT // For SQLite JSON
+      },
+      date_cloture: {
         type: Sequelize.DATEONLY
       },
       createdAt: {

@@ -27,15 +27,16 @@ const getDashboardStats = async (req, res) => {
     for (const inst of activeInstances) {
       if (!inst.steps_data) continue;
       const steps = typeof inst.steps_data === 'string' ? JSON.parse(inst.steps_data) : inst.steps_data;
+      if (!Array.isArray(steps)) continue;
       
-      let docRef = inst.avis ? inst.avis.numero : (inst.annonce ? inst.annonce.numero : 'Inconnu');
-      let eventName = inst.avis ? inst.avis.evenement.nom : (inst.annonce ? inst.annonce.evenement.nom : 'Inconnu');
+      let docRef = inst.avis ? inst.avis.numero_avis : (inst.annonce ? inst.annonce.numero_annonce : 'Inconnu');
+      let eventName = inst.avis?.evenement?.nom || inst.annonce?.evenement?.nom || 'Inconnu';
 
       for (const s of steps) {
         allSteps.push({
           id: `${inst.id}-${s.label}`,
           title: `${eventName} - ${s.label} (${docRef})`,
-          date: s.targetDate,
+          date: s.date || s.targetDate, // Handle both naming conventions if any
           completed: s.completed,
           rappel: s.rappel
         });
@@ -44,22 +45,30 @@ const getDashboardStats = async (req, res) => {
 
     // Filter upcoming alerts (J, J+1, to J+7)
     const upcomingAlerts = allSteps.filter(s => {
-      if (!s.rappel) return false;
+      if (!s.rappel || !s.date) return false;
       const d = dayjs(s.date);
-      return d.isAfter(today.subtract(1, 'second')) && d.isBefore(nextWeek);
+      return d.isValid() && d.isAfter(today.subtract(1, 'second')) && d.isBefore(nextWeek);
     }).sort((a,b) => dayjs(a.date).diff(dayjs(b.date)));
 
     // 3. Charts Data (Avis/Annonces per generated date)
     // Simplify by grouping by status for now
-    const avisByStatus = await Avis.findAll({
-      attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
-      group: ['status']
-    });
+    let avisByStatus = [];
+    try {
+      avisByStatus = await Avis.findAll({
+        attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
+        group: ['status'],
+        raw: true
+      });
+    } catch (e) { console.error('Avis count fail', e); }
 
-    const annoncesByStatus = await Annonce.findAll({
-      attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
-      group: ['status']
-    });
+    let annoncesByStatus = [];
+    try {
+      annoncesByStatus = await Annonce.findAll({
+        attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
+        group: ['status'],
+        raw: true
+      });
+    } catch (e) { console.error('Annonce count fail', e); }
 
     res.json({
       counts: { avis: avisCount, annonces: annonceCount, events: eventsCount },
@@ -72,8 +81,10 @@ const getDashboardStats = async (req, res) => {
     });
 
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: err.message });
+    console.error('DASHBOARD ERROR:', err);
+    // Write to a temporary file so we can read it reliably
+    require('fs').writeFileSync('./dashboard_error.log', err.stack);
+    res.status(500).json({ message: err.message, stack: err.stack });
   }
 };
 

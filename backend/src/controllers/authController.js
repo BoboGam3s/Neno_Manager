@@ -50,21 +50,29 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log('LOGIN ATTEMPT for', email);
 
     // Check for user email
     const user = await User.findOne({ where: { email } });
+    console.log('USER FOUND:', user ? 'YES' : 'NO');
 
-    if (user && (await bcrypt.compare(password, user.password_hash))) {
-      res.json({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user.id, user.role),
-      });
-    } else {
-      res.status(401).json({ message: 'Invalid email or password' });
+    if (user) {
+      console.log('COMPARING PASSWORDS...');
+      const match = await bcrypt.compare(password, user.password_hash);
+      console.log('MATCH:', match);
+      if (match) {
+        return res.json({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          token: generateToken(user.id, user.role),
+        });
+      }
     }
+    
+    console.log('LOGIN FAILED');
+    res.status(401).json({ message: 'Invalid email or password' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

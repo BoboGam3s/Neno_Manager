@@ -39,6 +39,28 @@ class DocGenerator {
 
     return buf;
   }
+
+  /**
+   * Generates documents for all supported languages.
+   * @param {string} baseTemplateName - e.g. 'avis_template'
+   * @param {Object} data 
+   * @returns {Object} { fr: Buffer|null, ar: Buffer|null, en: Buffer|null }
+   */
+  async generateAllLanguages(baseTemplateName, data) {
+    const langs = ['fr', 'ar', 'en'];
+    const results = {};
+    
+    for (const lang of langs) {
+      try {
+        results[lang] = await this.generateDocument(`${baseTemplateName}_${lang}.docx`, data);
+      } catch (err) {
+        console.warn(`Could not generate document for lang ${lang}:`, err.message);
+        results[lang] = null;
+      }
+    }
+    
+    return results;
+  }
 }
 
 module.exports = new DocGenerator();

@@ -7,7 +7,8 @@ module.exports = {
     database: process.env.DB_NAME,
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
-    dialect: 'mysql',
+    dialect: 'sqlite',
+    storage: require('path').join(__dirname, '../database.sqlite'),
     logging: false
   },
   test: {

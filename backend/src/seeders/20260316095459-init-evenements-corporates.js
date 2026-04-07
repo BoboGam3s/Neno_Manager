@@ -52,15 +52,13 @@ module.exports = {
       { id: 46, numero: '46', nom: 'Convocation assemblée', has_ost: false, has_avis: false, has_annonce: true, code_iso_avis: null, code_iso_annonce: '228' }
     ].map(e => ({ 
       id: e.id,
-      code: e.numero,
+      numero: e.numero,
       nom: e.nom,
-      flags: JSON.stringify({
-        has_ost: e.has_ost,
-        has_avis: e.has_avis,
-        has_annonce: e.has_annonce,
-        code_iso_avis: e.code_iso_avis,
-        code_iso_annonce: e.code_iso_annonce
-      }),
+      has_ost: e.has_ost,
+      has_avis: e.has_avis,
+      has_annonce: e.has_annonce,
+      code_iso_avis: e.code_iso_avis,
+      code_iso_annonce: e.code_iso_annonce,
       createdAt: new Date(), 
       updatedAt: new Date() 
     }));

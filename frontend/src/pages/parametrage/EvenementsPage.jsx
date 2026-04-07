@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Space, Modal, Form, Input, Checkbox, message, Card, Tooltip } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, FileTextOutlined, BookOutlined, TagOutlined, CalendarOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, FileTextOutlined, BookOutlined, TagOutlined, CalendarOutlined, AppstoreOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 
@@ -78,6 +78,9 @@ const EvenementsPage = () => {
       key: 'actions',
       render: (_, record) => (
         <Space size="middle">
+          <Tooltip title="Ouvrir le Dashboard de l'Événement">
+            <Button type="primary" icon={<AppstoreOutlined />} onClick={() => navigate(`/evenements/${record.id}`)} />
+          </Tooltip>
           <Tooltip title="Gérer les références">
             <Button icon={<FileTextOutlined />} onClick={() => navigate(`/parametrage/references?evenement_id=${record.id}`)} />
           </Tooltip>

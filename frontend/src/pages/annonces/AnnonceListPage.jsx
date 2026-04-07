@@ -50,20 +50,33 @@ const AnnonceListPage = () => {
     }
   };
 
-  const handleDownload = async (record) => {
+  const handleDownload = async (record, lang = 'fr') => {
     try {
-      const response = await api.get(`/annonces/${record.id}/download`, {
+      const response = await api.get(`/annonces/${record.id}/download?lang=${lang}`, {
         responseType: 'blob'
       });
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Annonce_${record.numero}.docx`);
+      link.setAttribute('download', `Annonce_${record.numero}_${lang.toUpperCase()}.docx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
     } catch (err) {
       message.error("Erreur lors du téléchargement");
+    }
+  };
+
+  const handleGenerateTrilingual = async (record) => {
+    setLoading(true);
+    try {
+      await api.post(`/annonces/${record.id}/generate`);
+      message.success("Documents trilingues générés avec succès");
+      fetchAnnonces();
+    } catch (err) {
+      message.error("Erreur lors de la génération");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -120,7 +133,14 @@ const AnnonceListPage = () => {
         <Space size="middle">
           <Button icon={<EyeOutlined />} onClick={() => navigate(`/annonces/view/${record.id}`)} />
           <Button type="primary" icon={<EditOutlined />} onClick={() => navigate(`/annonces/edit/${record.id}`)} />
-          <Button icon={<DownloadOutlined />} onClick={() => handleDownload(record)} title="Télécharger" />
+          <Popconfirm title="Générer les 3 versions langues ?" onConfirm={() => handleGenerateTrilingual(record)}>
+            <Button icon={<FileTextOutlined />} title="Générer Trilingue" />
+          </Popconfirm>
+          <Space.Compact>
+            <Button onClick={() => handleDownload(record, 'fr')} title="FR">FR</Button>
+            <Button onClick={() => handleDownload(record, 'ar')} title="AR">AR</Button>
+            <Button onClick={() => handleDownload(record, 'en')} title="EN">EN</Button>
+          </Space.Compact>
           {record.statut === 'valide' && (
             <Popconfirm title="Diffuser cette annonce par email ?" onConfirm={() => handleDiffuse(record.id)}>
               <Button icon={<SendOutlined />} title="Diffuser" />

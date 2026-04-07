@@ -9,6 +9,8 @@ const docGenerator = require('../services/docGenerator');
 const emailService = require('../services/emailService');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
+const fs = require('fs');
+const path = require('path');
 
 const getAnnonces = async (req, res) => {
   const { evenement_id, numero, statut } = req.query;
@@ -193,6 +195,63 @@ const diffuseAnnonce = async (req, res) => {
   }
 };
 
+const generateTrilingualAnnonce = async (req, res) => {
+  try {
+    const annonce = await Annonce.findByPk(req.params.id, {
+      include: [{ model: EvenementCorporate, as: 'evenement' }]
+    });
+
+    if (!annonce) return res.status(404).json({ message: 'Annonce non trouvée' });
+
+    const cJson = annonce.contenu_json || {};
+    const [valeurs, references, articles] = await Promise.all([
+      Valeur.findAll({ where: { id: cJson.valeurs || [] } }),
+      ReferenceReglementaire.findAll({ where: { id: cJson.references || [] } }),
+      Article.findAll({ where: { id: cJson.articles || [] } })
+    ]);
+
+    const dynamicFields = typeof cJson === 'object' ? cJson : {};
+
+    const templateData = {
+      numero: annonce.numero,
+      date_generation: dayjs(annonce.date_generation).format('DD/MM/YYYY'),
+      evenement_nom: annonce.evenement.nom,
+      valeurs: valeurs.map(v => ({ ticker: v.ticker, libelle: v.libelle, code: v.code })),
+      references: references.map(r => ({ type: r.type, contenu: r.contenu })),
+      articles: articles.map(a => ({ ordre: a.ordre, contenu_fr: a.contenu_fr })),
+      ...dynamicFields
+    };
+
+    const buffers = await docGenerator.generateAllLanguages('annonce_template', templateData);
+    
+    // Write buffers to disk (ensure uploads directory exists)
+    const uploadsDir = path.resolve(__dirname, '../../../uploads');
+    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
+    const paths = {};
+    for (const lang of ['fr', 'ar', 'en']) {
+      if (buffers[lang]) {
+        const filePath = path.join(uploadsDir, `Annonce_${annonce.numero}_${lang}.docx`);
+        fs.writeFileSync(filePath, buffers[lang]);
+        paths[`path_${lang}`] = `/uploads/Annonce_${annonce.numero}_${lang}.docx`;
+      }
+    }
+
+    await annonce.update({
+      path_fr: paths.path_fr || annonce.path_fr,
+      path_ar: paths.path_ar || annonce.path_ar,
+      path_en: paths.path_en || annonce.path_en,
+      statut: 'valide'
+    });
+
+    res.json({ message: 'Documents générés avec succès', paths });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Erreur lors de la génération trilingue' });
+  }
+};
+
 module.exports = {
-  getAnnonces, getAnnonceById, createAnnonce, updateAnnonce, deleteAnnonce, downloadAnnonce, diffuseAnnonce
+  getAnnonces, getAnnonceById, createAnnonce, updateAnnonce, deleteAnnonce, downloadAnnonce, diffuseAnnonce, generateTrilingualAnnonce
 };

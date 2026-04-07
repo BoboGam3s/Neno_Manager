@@ -13,16 +13,26 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
 
       // Verify token
+      console.log('VERIFYING TOKEN:', token.substring(0, 10) + '...');
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      console.log('DECODED ID:', decoded.id);
 
       // Get user from the token
       req.user = await User.findByPk(decoded.id, {
         attributes: { exclude: ['password_hash'] }
       });
+      
+      if (!req.user) {
+        console.log('USER NOT FOUND IN DB');
+        require('fs').appendFileSync('./auth_error.log', `[${new Date().toISOString()}] USER NOT FOUND for id ${decoded.id}\n`);
+        return res.status(401).json({ message: 'Not authorized, user not found' });
+      }
 
+      console.log('USER LOGGED IN:', req.user.email);
       next();
     } catch (error) {
-      console.error(error);
+      console.error('AUTH ERROR:', error.message);
+      require('fs').appendFileSync('./auth_error.log', `[${new Date().toISOString()}] AUTH ERROR: ${error.message}\n${error.stack}\n`);
       res.status(401).json({ message: 'Not authorized' });
     }
   }

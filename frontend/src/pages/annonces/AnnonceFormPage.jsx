@@ -5,7 +5,7 @@ import {
 } from 'antd';
 import { 
   SaveOutlined, ArrowLeftOutlined, 
-  FileTextOutlined, AppstoreOutlined 
+  FileTextOutlined, AppstoreOutlined, PlusOutlined, MinusCircleOutlined 
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
@@ -24,6 +24,8 @@ const AnnonceFormPage = () => {
   const [articles, setArticles] = useState([]);
   const [references, setReferences] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [selectedEventConfig, setSelectedEventConfig] = useState(null);
+  const [formSchema, setFormSchema] = useState([]);
 
   useEffect(() => {
     fetchBaseData();
@@ -55,7 +57,15 @@ const AnnonceFormPage = () => {
         valeurs: annonce.contenu_json?.valeurs || [],
         references: annonce.contenu_json?.references || [],
         articles: annonce.contenu_json?.articles || [],
+        resultats_operation: annonce.contenu_json?.resultats_operation || []
       });
+
+      const evt = evenements.find(e => e.id === annonce.evenement_id);
+      if (evt?.config) {
+        setSelectedEventConfig(evt.config);
+        if (evt.config.form_schema) setFormSchema(typeof evt.config.form_schema === 'string' ? JSON.parse(evt.config.form_schema) : evt.config.form_schema);
+      }
+
       fetchEventConfigs(annonce.evenement_id);
     } catch (err) {
       message.error("Erreur de chargement de l'annonce");
@@ -80,7 +90,44 @@ const AnnonceFormPage = () => {
   const handleEventChange = (val) => {
     setSelectedEventId(val);
     fetchEventConfigs(val);
-    form.setFieldsValue({ references: [], articles: [] });
+    const evt = evenements.find(e => e.id === val);
+    let schema = [];
+    let config = null;
+
+    if (evt && evt.config) {
+      config = evt.config;
+      setSelectedEventConfig(config);
+      if (config.form_schema) {
+        schema = typeof config.form_schema === 'string' ? JSON.parse(config.form_schema) : config.form_schema;
+      }
+    }
+    setFormSchema(schema);
+
+    form.setFieldsValue({ 
+      references: [], 
+      articles: [],
+      article_loi: config?.article_loi || '',
+      article_reglement_general: config?.article_reglement_general || '',
+      circulaire_cdvm: config?.circulaire_cdvm || '',
+      instance: config?.instance || '',
+      resultats_operation: []
+    });
+  };
+
+  const renderDynamicField = (field) => {
+    switch(field.type) {
+      case 'date':
+        return <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />;
+      case 'number':
+        return <Input type="number" />;
+      case 'select':
+        return <Select><Option value="val1">Option 1 (To map)</Option></Select>;
+      case 'textarea':
+        return <Input.TextArea rows={3} />;
+      case 'text':
+      default:
+        return <Input />;
+    }
   };
 
   const onFinish = async (values) => {
@@ -93,7 +140,9 @@ const AnnonceFormPage = () => {
         contenu_json: {
           valeurs: values.valeurs,
           references: values.references,
-          articles: values.articles
+          articles: values.articles,
+          ...values.contenu_json,
+          resultats_operation: values.resultats_operation || []
         }
       };
 
@@ -176,6 +225,99 @@ const AnnonceFormPage = () => {
                   </Row>
                 </Checkbox.Group>
               </Form.Item>
+            </Card>
+
+            {formSchema.length > 0 && (
+              <Card title={<span><AppstoreOutlined /> Détails Spécifiques à l'Événement</span>} style={{ marginBottom: 24, marginTop: 24 }}>
+                <Row gutter={16}>
+                  {formSchema.map(f => (
+                    <Col span={12} key={f.key}>
+                      <Form.Item 
+                        name={['contenu_json', f.key]} 
+                        label={f.label_fr || f.key} 
+                        rules={[{ required: f.required }]}
+                      >
+                        {renderDynamicField(f)}
+                      </Form.Item>
+                    </Col>
+                  ))}
+                </Row>
+              </Card>
+            )}
+
+            {selectedEventConfig && (
+              <Card title="Cadre Légal & Réglementaire Auto-peuplé" style={{ marginBottom: 24 }}>
+                 <Row gutter={16}>
+                   <Col span={12}>
+                     <Form.Item name="article_loi" label="Loi">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                   <Col span={12}>
+                     <Form.Item name="article_reglement_general" label="Règlement Général">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                 </Row>
+                 <Row gutter={16}>
+                   <Col span={12}>
+                     <Form.Item name="circulaire_cdvm" label="Circulaire CDVM">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                   <Col span={12}>
+                     <Form.Item name="instance" label="Instance">
+                       <Input disabled />
+                     </Form.Item>
+                   </Col>
+                 </Row>
+              </Card>
+            )}
+
+            <Card title={<span><AppstoreOutlined /> Résultats de l'Opération</span>} style={{ marginBottom: 24 }}>
+              <Form.List name="resultats_operation">
+                {(fields, { add, remove }) => (
+                  <>
+                    {fields.map(({ key, name, ...restField }) => (
+                      <Row gutter={8} key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
+                        <Col span={8}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'categorie']}
+                            rules={[{ required: true, message: 'Cat. requise' }]}
+                          >
+                            <Input placeholder="Catégorie (ex: Personnes Physiques)" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={7}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'titres_demandes']}
+                          >
+                            <Input type="number" placeholder="Titres demandés" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={7}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'titres_servis']}
+                          >
+                            <Input type="number" placeholder="Titres servis" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={2}>
+                          <MinusCircleOutlined onClick={() => remove(name)} style={{ color: 'red', fontSize: '18px' }} />
+                        </Col>
+                      </Row>
+                    ))}
+                    <Form.Item>
+                      <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                        Ajouter une ligne de résultat
+                      </Button>
+                    </Form.Item>
+                  </>
+                )}
+              </Form.List>
             </Card>
 
             <div style={{ marginTop: 24, textAlign: 'right' }}>

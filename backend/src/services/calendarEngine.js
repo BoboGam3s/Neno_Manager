@@ -40,6 +40,33 @@ class CalendarEngine {
   }
 
   /**
+   * Calculates dates for an array of steps.
+   * @param {Array} etapes - array of EtapeCalendrierType
+   * @param {string} referenceDateJ
+   */
+  async calculateDates(etapes, referenceDateJ) {
+    const steps = [...etapes].sort((a, b) => a.ordre - b.ordre);
+    const instanceSteps = [];
+
+    for (const stepType of steps) {
+      const calculatedDate = await businessDays.addBusinessDays(referenceDateJ, stepType.offset_jours || 0);
+      
+      instanceSteps.push({
+        etape_type_id: stepType.id,
+        libelle: stepType.libelle,
+        ordre: stepType.ordre,
+        date_calculee: calculatedDate,
+        date_forcee: null,
+        is_locked: stepType.type_date === 'calc_non_modif',
+        has_rappel: stepType.has_rappel,
+        type_date: stepType.type_date
+      });
+    }
+
+    return instanceSteps;
+  }
+
+  /**
    * Validates updated steps against business rules
    * @param {Array} steps - The updated steps from the user
    * @param {Array} originalSteps - The original calculated steps

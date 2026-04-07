@@ -1,9 +1,11 @@
-const { EvenementCorporate } = require('../models');
+const { EvenementCorporate, EventCorporateConfig } = require('../models');
 
 // Get all events
 const getEvenements = async (req, res) => {
   try {
-    const events = await EvenementCorporate.findAll();
+    const events = await EvenementCorporate.findAll({
+      include: [{ model: EventCorporateConfig, as: 'config', required: false }]
+    });
     res.json(events);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -13,7 +15,9 @@ const getEvenements = async (req, res) => {
 // Get single event
 const getEvenementById = async (req, res) => {
   try {
-    const event = await EvenementCorporate.findByPk(req.params.id);
+    const event = await EvenementCorporate.findByPk(req.params.id, {
+      include: [{ model: EventCorporateConfig, as: 'config', required: false }]
+    });
     if (event) {
       res.json(event);
     } else {

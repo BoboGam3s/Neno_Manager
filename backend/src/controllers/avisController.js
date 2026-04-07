@@ -12,6 +12,8 @@ const docGenerator = require('../services/docGenerator');
 const emailService = require('../services/emailService');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
+const fs = require('fs');
+const path = require('path');
 
 const getAvis = async (req, res) => {
   const { evenement_id, numero, statut } = req.query;
@@ -43,7 +45,7 @@ const getAvisById = async (req, res) => {
 };
 
 const createAvis = async (req, res) => {
-  const { evenement_id, date_generation, contenu_json, calendrier } = req.body;
+  const { evenement_id, date_generation, contenu_json, calendrier, abroge_avis_id } = req.body;
   
   // 1. Generate Numero
   const numero = await numberingEngine.getNextNumber('AV');
@@ -55,7 +57,8 @@ const createAvis = async (req, res) => {
     date_generation,
     statut: 'brouillon',
     version: 1,
-    contenu_json
+    contenu_json,
+    abroge_avis_id
   });
 
   // 3. Create Version 1
@@ -104,14 +107,15 @@ const updateAvis = async (req, res) => {
   const avis = await Avis.findByPk(req.params.id);
   if (!avis) return res.status(404).send();
 
-  const { contenu_json, statut, calendrier } = req.body;
+  const { contenu_json, statut, calendrier, abroge_avis_id } = req.body;
   
   const nextVersion = avis.version + 1;
 
   await avis.update({
     statut: statut || avis.statut,
     version: nextVersion,
-    contenu_json: contenu_json || avis.contenu_json
+    contenu_json: contenu_json || avis.contenu_json,
+    abroge_avis_id: abroge_avis_id !== undefined ? abroge_avis_id : avis.abroge_avis_id
   });
 
   // Create new version history
@@ -301,6 +305,66 @@ const generateCalendarPreview = async (req, res) => {
   }
 };
 
+const generateTrilingualAvis = async (req, res) => {
+  try {
+    const avis = await Avis.findByPk(req.params.id, {
+      include: [
+        { model: EvenementCorporate, as: 'evenement' }
+      ]
+    });
+
+    if (!avis) return res.status(404).json({ message: 'Avis non trouvé' });
+
+    const cJson = avis.contenu_json || {};
+    const [valeurs, references, articles] = await Promise.all([
+      Valeur.findAll({ where: { id: cJson.valeurs || [] } }),
+      ReferenceReglementaire.findAll({ where: { id: cJson.references || [] } }),
+      Article.findAll({ where: { id: cJson.articles || [] } })
+    ]);
+
+    // Construct raw dynamic fields injected right into the template
+    const dynamicFields = typeof cJson === 'object' ? cJson : {};
+
+    const templateData = {
+      numero: avis.numero,
+      date_generation: dayjs(avis.date_generation).format('DD/MM/YYYY'),
+      evenement_nom: avis.evenement.nom,
+      valeurs: valeurs.map(v => ({ ticker: v.ticker, libelle: v.libelle, code: v.code })),
+      references: references.map(r => ({ type: r.type, contenu: r.contenu })),
+      articles: articles.map(a => ({ ordre: a.ordre, contenu_fr: a.contenu_fr })),
+      ...dynamicFields
+    };
+
+    const buffers = await docGenerator.generateAllLanguages('avis_template', templateData);
+    
+    // Write buffers to disk (ensure uploads directory exists)
+    const uploadsDir = path.resolve(__dirname, '../../../uploads');
+    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
+    const paths = {};
+    for (const lang of ['fr', 'ar', 'en']) {
+      if (buffers[lang]) {
+        const filePath = path.join(uploadsDir, `Avis_${avis.numero}_${lang}.docx`);
+        fs.writeFileSync(filePath, buffers[lang]);
+        paths[`path_${lang}`] = `/uploads/Avis_${avis.numero}_${lang}.docx`;
+      }
+    }
+
+    await avis.update({
+      path_fr: paths.path_fr || avis.path_fr,
+      path_ar: paths.path_ar || avis.path_ar,
+      path_en: paths.path_en || avis.path_en,
+      statut: 'valide'
+    });
+
+    res.json({ message: 'Documents générés avec succès', paths });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Erreur lors de la génération trilingue' });
+  }
+};
+
 module.exports = {
-  getAvis, getAvisById, createAvis, updateAvis, deleteAvis, generateCalendarPreview, downloadAvis, diffuseAvis
+  getAvis, getAvisById, createAvis, updateAvis, deleteAvis, generateCalendarPreview, downloadAvis, diffuseAvis, generateTrilingualAvis
 };

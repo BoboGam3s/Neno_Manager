@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { 
   getAvis, getAvisById, createAvis, updateAvis, deleteAvis, generateCalendarPreview,
-  downloadAvis, diffuseAvis
+  downloadAvis, diffuseAvis, generateTrilingualAvis
 } = require('../controllers/avisController');
 const { protect, restrictTo } = require('../middleware/authMiddleware');
 const { auditLogger } = require('../middleware/auditMiddleware');
@@ -17,6 +17,7 @@ router.put('/:id', restrictTo('admin', 'gestionnaire'), auditLogger('Avis'), upd
 router.delete('/:id', restrictTo('admin', 'gestionnaire'), auditLogger('Avis'), deleteAvis);
 
 router.get('/:id/download', downloadAvis);
+router.post('/:id/generate', restrictTo('admin', 'gestionnaire'), generateTrilingualAvis);
 router.post('/:id/diffuse', restrictTo('admin', 'gestionnaire'), diffuseAvis);
 router.post('/generate-calendar', restrictTo('admin', 'gestionnaire'), generateCalendarPreview);
 
