@@ -29,7 +29,7 @@ const getDashboardStats = async (req, res) => {
       const steps = typeof inst.steps_data === 'string' ? JSON.parse(inst.steps_data) : inst.steps_data;
       if (!Array.isArray(steps)) continue;
       
-      let docRef = inst.avis ? inst.avis.numero_avis : (inst.annonce ? inst.annonce.numero_annonce : 'Inconnu');
+      let docRef = inst.avis ? inst.avis.numero : (inst.annonce ? inst.annonce.numero : 'Inconnu');
       let eventName = inst.avis?.evenement?.nom || inst.annonce?.evenement?.nom || 'Inconnu';
 
       for (const s of steps) {
@@ -55,8 +55,8 @@ const getDashboardStats = async (req, res) => {
     let avisByStatus = [];
     try {
       avisByStatus = await Avis.findAll({
-        attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
-        group: ['status'],
+        attributes: ['statut', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
+        group: ['statut'],
         raw: true
       });
     } catch (e) { console.error('Avis count fail', e); }
@@ -64,8 +64,8 @@ const getDashboardStats = async (req, res) => {
     let annoncesByStatus = [];
     try {
       annoncesByStatus = await Annonce.findAll({
-        attributes: ['status', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
-        group: ['status'],
+        attributes: ['statut', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
+        group: ['statut'],
         raw: true
       });
     } catch (e) { console.error('Annonce count fail', e); }

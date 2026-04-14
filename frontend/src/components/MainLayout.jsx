@@ -89,7 +89,6 @@ const MainLayout = () => {
       label: t('diffusion'),
       children: [
         { key: '/diffusion/listes', label: t('listes_diffusion') },
-        { key: '/diffusion/destinataires', icon: <UserOutlined />, label: t('destinataires') },
       ]
     },
   ];

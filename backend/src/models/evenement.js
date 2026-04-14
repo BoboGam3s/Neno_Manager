@@ -14,6 +14,7 @@ module.exports = (sequelize, DataTypes) => {
     EvenementCorporate.hasMany(models.Avis, { foreignKey: 'evenement_id', as: 'avis' });
     EvenementCorporate.hasMany(models.Annonce, { foreignKey: 'evenement_id', as: 'annonces' });
     EvenementCorporate.hasMany(models.DestinataireAlerte, { foreignKey: 'evenement_id', as: 'alertes_config' });
+    EvenementCorporate.hasOne(models.EventCorporateConfig, { foreignKey: 'evenement_id', as: 'config' });
   };
 
   return EvenementCorporate;

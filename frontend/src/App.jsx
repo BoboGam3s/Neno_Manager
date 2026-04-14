@@ -59,8 +59,6 @@ function App() {
               <Route path="annonces/edit/:id" element={<AnnonceFormPage />} />
               <Route path="annonces/view/:id" element={<AnnonceFormPage />} />
 
-              {/* Diffusion Module */}
-              <Route path="diffusion/destinataires" element={<DestinatairesPage />} />
               <Route path="diffusion/listes" element={<ListesDiffusionPage />} />
             </Route>
           </Routes>

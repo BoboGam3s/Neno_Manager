@@ -14,8 +14,8 @@ import dayjs from 'dayjs';
 const { Option } = Select;
 
 const AnnonceFormPage = () => {
-  console.log('AnnonceFormPage mounting', { id });
   const { id } = useParams();
+  console.log('AnnonceFormPage mounting', { id });
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Space, Card, Tag, Input, Select, message, Popconfirm } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SearchOutlined, DownloadOutlined, SendOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SearchOutlined, DownloadOutlined, SendOutlined, FileTextOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import dayjs from 'dayjs';
@@ -123,7 +123,7 @@ const AnnonceListPage = () => {
       key: 'statut',
       render: (statut) => {
         const colors = { brouillon: 'orange', valide: 'green', diffuse: 'purple' };
-        return <Tag color={colors[statut] || 'default'}>{statut.toUpperCase()}</Tag>;
+        return <Tag color={colors[statut] || 'default'}>{statut ? statut.toUpperCase() : 'N/A'}</Tag>;
       }
     },
     {

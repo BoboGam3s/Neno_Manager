@@ -1,11 +1,12 @@
 module.exports = (sequelize, DataTypes) => {
   const Avis = sequelize.define('Avis', {
-    numero_avis: { type: DataTypes.STRING, allowNull: false, unique: true },
+    numero: { type: DataTypes.STRING, allowNull: false, unique: true },
     evenement_id: { type: DataTypes.INTEGER, allowNull: false },
     valeur_id: { type: DataTypes.INTEGER },
-    date_avis: { type: DataTypes.DATEONLY, allowNull: false },
-    status: { type: DataTypes.ENUM('draft', 'valide', 'diffuse'), defaultValue: 'draft' },
-    content_data: { type: DataTypes.JSON },
+    date_generation: { type: DataTypes.DATEONLY, allowNull: false },
+    statut: { type: DataTypes.ENUM('brouillon', 'valide', 'diffuse'), defaultValue: 'brouillon' },
+    version: { type: DataTypes.INTEGER, defaultValue: 1 },
+    contenu_json: { type: DataTypes.JSON },
     abroge_avis_id: { type: DataTypes.INTEGER },
     note_information_ref: { type: DataTypes.STRING },
     note_information_url: { type: DataTypes.STRING },
